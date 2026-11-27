@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login — Smart Study Planner</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=5) }}">
+</head><body class="auth-body">
+<div class="blobs">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+<div class="auth-card">
+  <h1>⚡ welcome back</h1>
+  <p class="tagline">your timetable missed you. let's lock in.</p>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}<div class="alert alert-{{ cat }}">{{ msg }}</div>{% endfor %}
+  {% endwith %}
+  <form method="POST">
+    <label>Email</label>
+    <input type="email" name="email" required placeholder="you@example.com">
+    <label>Password</label>
+    <input type="password" name="password" required placeholder="your password">
+    <button class="btn btn-grad btn-block" type="submit">Login →</button>
+  </form>
+  <p class="tagline" style="margin-top:14px; font-size:0.85rem; text-align:center">
+    demo account → <strong>demo@kcc.ac.in</strong> / <strong>demo123</strong>
+  </p>
+  <p class="tagline center" style="margin-top:10px">new here? <a href="{{ url_for('signup') }}">create an account</a> · <a href="{{ url_for('home') }}">← back home</a></p>
+</div>
+<script>
+// after logout (?out=1) drop the stored auth token so nothing lingers
+if (new URLSearchParams(location.search).get('out') === '1') {
+  try { localStorage.removeItem('ssp_tok'); } catch (e) {}
+}
+</script>
+</body></html>

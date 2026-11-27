@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign up — Smart Study Planner</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=5) }}">
+</head><body class="auth-body">
+<div class="blobs">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+<div class="auth-card">
+  <h1>🚀 join the planner</h1>
+  <p class="tagline">60 seconds to set up. a whole semester of W's.</p>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}<div class="alert alert-{{ cat }}">{{ msg }}</div>{% endfor %}
+  {% endwith %}
+  <form method="POST">
+    <label>Full name</label>
+    <input type="text" name="name" required placeholder="your name">
+    <label>Email</label>
+    <input type="email" name="email" required placeholder="you@example.com">
+    <label>Password</label>
+    <input type="password" name="password" required placeholder="pick something strong">
+    <button class="btn btn-grad btn-block" type="submit">Create account ✨</button>
+  </form>
+  <p class="tagline center" style="margin-top:18px">already vibing? <a href="{{ url_for('login') }}">login</a> · <a href="{{ url_for('home') }}">← back home</a></p>
+</div>
+</body></html>

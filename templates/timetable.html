@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Timetable — Smart Study Planner{% endblock %}
+{% block content %}
+<h1 class="page-title">🗓️ timetable generator</h1>
+<p class="page-sub">our brain does the maths: <span class="prio-pill">P = 0.4·D + 0.4·R + 0.2·U</span> — you just show up.</p>
+
+<div class="card">
+  <h3>⚙️ set it up</h3>
+  <form method="POST" class="form-row">
+    <div style="max-width:200px"><label>date</label><input type="date" name="study_date" value="{{ today }}" required></div>
+    <div style="max-width:200px"><label>hours available</label><input type="number" name="hours" step="0.5" min="0.5" max="16" value="3" required></div>
+    <button class="btn btn-grad" type="submit">generate ⚡</button>
+  </form>
+  {% if not subjects %}
+  <p class="muted" style="margin-top:10px">you need at least one subject first — <a href="{{ url_for('subjects') }}">add one →</a></p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3>⏱️ today's plan ({{ today }})</h3>
+  {% if todays %}
+  <div class="timeline">
+    {% for s in todays %}
+    <div class="tl-item">
+      <div class="tl-head">
+        <div><span class="tl-time">{{ s.start_time | ampm }}</span> · <span class="tl-subject">{{ s.subject_name }}</span></div>
+        <span class="badge badge-{{ s.status }}">{{ s.status }}</span>
+      </div>
+      <div class="row-between" style="margin-top:8px">
+        <span class="tl-dur">{{ s.duration }} min lock-in</span>
+        <form method="POST" action="{{ url_for('update_session', session_id=s.session_id) }}" class="inline-form">
+          <select name="status">
+            <option value="pending" {% if s.status=='pending' %}selected{% endif %}>pending</option>
+            <option value="completed" {% if s.status=='completed' %}selected{% endif %}>completed ✅</option>
+            <option value="missed" {% if s.status=='missed' %}selected{% endif %}>missed 😬</option>
+          </select>
+          <button class="btn btn-small btn-grad" type="submit">update</button>
+        </form>
+      </div>
+    </div>
+    {% if not loop.last %}<div class="break-row">·· 10 min break ··</div>{% endif %}
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">no plan for today yet. hit generate above and watch the magic ⚡</p>
+  {% endif %}
+</div>
+{% endblock %}

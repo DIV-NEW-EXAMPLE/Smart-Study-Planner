@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+{% block title %}Focus Timer — Smart Study Planner{% endblock %}
+{% block content %}
+<h1 class="page-title">🍅 lock in</h1>
+<p class="page-sub">ring jo time ke saath smooth-tar khati hai + comet dot jo circle pe daudti hai. adjust karo, chalao, jeeto.</p>
+
+<div class="card timer-wrap">
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <linearGradient id="timerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#8b5cf6"/>
+        <stop offset="100%" stop-color="#ec4899"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <p class="timer-mode" id="timerMode"><span class="bounce">🍅</span> STUDY SESSION</p>
+
+  <div class="timer-ring" id="timerRing">
+    <svg width="240" height="240" viewBox="0 0 240 240">
+      <circle class="track" cx="120" cy="120" r="104"></circle>
+      <circle class="fill" id="ringFill" cx="120" cy="120" r="104"
+              stroke-dasharray="653.45" stroke-dashoffset="0"></circle>
+      <circle class="comet-halo" id="cometHalo" cx="120" cy="16" r="12"></circle>
+      <circle class="comet" id="cometDot" cx="120" cy="16" r="6"></circle>
+    </svg>
+    <div class="timer-center">
+      <span class="timer-display" id="timerDisplay">25:00</span>
+      <span class="timer-pct muted" id="timerPct">0% done</span>
+    </div>
+  </div>
+
+  <div class="timer-buttons">
+    <button class="btn btn-grad btn-start" id="startBtn"><span class="ic">▶</span> start</button>
+    <button class="btn btn-pause" id="pauseBtn"><span class="ic">⏸</span> pause</button>
+    <button class="btn btn-danger btn-reset" id="resetBtn"><span class="ic">↺</span> reset</button>
+  </div>
+
+  <p class="hype" id="hypeLine">ready to lock in? press start 💺</p>
+
+  <div class="adjust-zone">
+    <h3>🎛️ tune your session</h3>
+    <p class="muted" style="font-size:0.8rem">pause the timer first to change time</p>
+
+    <div class="adjust-row">
+      <span class="adjust-label">study</span>
+      <button class="adj-btn" data-kind="study" data-delta="-5">−5</button>
+      <button class="adj-btn" data-kind="study" data-delta="-1">−1</button>
+      <span class="adjust-val" id="studyVal">25 min</span>
+      <button class="adj-btn" data-kind="study" data-delta="1">+1</button>
+      <button class="adj-btn" data-kind="study" data-delta="5">+5</button>
+    </div>
+
+    <div class="adjust-row">
+      <span class="adjust-label">break</span>
+      <button class="adj-btn" data-kind="break" data-delta="-5">−5</button>
+      <button class="adj-btn" data-kind="break" data-delta="-1">−1</button>
+      <span class="adjust-val" id="breakVal">5 min</span>
+      <button class="adj-btn" data-kind="break" data-delta="1">+1</button>
+      <button class="adj-btn" data-kind="break" data-delta="5">+5</button>
+    </div>
+
+    <div class="adjust-row presets">
+      <span class="adjust-label">quick</span>
+      <button class="chip preset" data-min="15">15 min</button>
+      <button class="chip preset" data-min="25">25 min</button>
+      <button class="chip preset" data-min="45">45 min</button>
+      <button class="chip preset" data-min="50">50 min</button>
+    </div>
+  </div>
+
+  <div class="timer-stats">
+    <div class="ts"><b id="completedCount">0</b><p>sessions this visit</p></div>
+    <div class="ts"><b id="totalMinutes">0</b><p>focus minutes (all time)</p></div>
+    <div class="ts"><b id="streakMin">{{ focus_minutes }}</b><p>planned minutes</p></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* ============================================================
+   Smooth countdown ring:
+   - requestAnimationFrame => ring depletes continuously (60fps)
+   - glowing comet dot rides the tip of the remaining arc
+   - endAt timestamp => stays accurate even if tab is backgrounded
+   ============================================================ */
+const CIRC = 2 * Math.PI * 104;
+let studyMin = parseInt(localStorage.getItem('ssp_study') || '25', 10);
+let breakMin = parseInt(localStorage.getItem('ssp_break') || '5', 10);
+let mode = 'study';
+let remainSec = studyMin * 60;   // float seconds remaining
+let endAt = null;                // absolute ms timestamp when running
+let raf = null;
+let hypeRot = null;
+let sessions = parseInt(localStorage.getItem('ssp_sessions') || '0', 10);
+let totalMin = parseInt(localStorage.getItem('ssp_minutes') || '0', 10);
+
+const display = document.getElementById('timerDisplay');
+const pctLabel = document.getElementById('timerPct');
+const modeLabel = document.getElementById('timerMode');
+const ringEl = document.getElementById('timerRing');
+const ringFill = document.getElementById('ringFill');
+const cometDot = document.getElementById('cometDot');
+const cometHalo = document.getElementById('cometHalo');
+const startBtn = document.getElementById('startBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const resetBtn = document.getElementById('resetBtn');
+const hypeLine = document.getElementById('hypeLine');
+
+document.getElementById('completedCount').textContent = sessions;
+document.getElementById('totalMinutes').textContent = totalMin;
+
+const HYPE = [
+  "lock in, future you is watching 👀",
+  "one session at a time. that's the cheat code 💡",
+  "distractions left the chat 🚪",
+  "you vs syllabus — you're winning 🏆",
+  "deep work mode: activated 🧠",
+  "this is the rep that counts 💪",
+  "phone? never heard of her 📵",
+  "small progress is still progress ✨",
+  "exams fear the consistent ones 🔥",
+  "focus so hard the wifi feels lonely 📡"
+];
+
+function modeTotal(){ return (mode === 'study' ? studyMin : breakMin) * 60; }
+function isRunning(){ return raf !== null; }
+
+function fmt(sec){
+  const d = Math.ceil(sec);
+  return String(Math.floor(d/60)).padStart(2,'0') + ':' + String(d%60).padStart(2,'0');
+}
+
+function draw(){
+  const total = modeTotal();
+  const elapsed = 1 - remainSec/total;          // 0 -> 1
+  display.textContent = fmt(remainSec);
+  ringFill.setAttribute('stroke-dasharray', CIRC.toFixed(2));
+  ringFill.setAttribute('stroke-dashoffset', (CIRC * elapsed).toFixed(2));
+  pctLabel.textContent = Math.round(elapsed*100) + '% done';
+
+  // comet dot rides the leading tip of the remaining arc
+  const theta = (-90 + elapsed*360) * Math.PI/180;
+  const cx = 120 + 104*Math.cos(theta);
+  const cy = 120 + 104*Math.sin(theta);
+  cometDot.setAttribute('cx', cx.toFixed(2));
+  cometDot.setAttribute('cy', cy.toFixed(2));
+  cometHalo.setAttribute('cx', cx.toFixed(2));
+  cometHalo.setAttribute('cy', cy.toFixed(2));
+
+  ringEl.classList.toggle('running', isRunning());
+  ringEl.classList.toggle('almost', isRunning() && remainSec <= 10);
+  display.classList.toggle('running', isRunning());
+  display.classList.toggle('almost', isRunning() && remainSec <= 10);
+  cometDot.classList.toggle('almost', isRunning() && remainSec <= 10);
+}
+
+function renderVals(){
+  document.getElementById('studyVal').textContent = studyMin + ' min';
+  document.getElementById('breakVal').textContent = breakMin + ' min';
+  document.querySelectorAll('.preset').forEach(ch => {
+    ch.classList.toggle('active', parseInt(ch.dataset.min,10) === studyMin);
+  });
+}
+
+/* ---------- hype rotator ---------- */
+function startHype(){
+  stopHype();
+  hypeRot = setInterval(() => {
+    hypeLine.textContent = HYPE[Math.floor(Math.random()*HYPE.length)];
+    hypeLine.classList.remove('swap');
+    void hypeLine.offsetWidth;
+    hypeLine.classList.add('swap');
+  }, 4000);
+}
+function stopHype(){ clearInterval(hypeRot); hypeRot = null; }
+
+/* ---------- emoji blast ---------- */
+function blast(){
+  const wrap = document.createElement('div');
+  wrap.className = 'blast';
+  const emojis = ['🎉','✨','💫','⭐','🎊','🍅','🔥','🏆'];
+  for (let i = 0; i < 26; i++) {
+    const sp = document.createElement('span');
+    sp.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    sp.style.left = (4 + Math.random()*92) + '%';
+    sp.style.animationDuration = (1.2 + Math.random()*1.2) + 's';
+    sp.style.animationDelay = (Math.random()*0.4) + 's';
+    sp.style.fontSize = (0.9 + Math.random()*1.1) + 'rem';
+    wrap.appendChild(sp);
+  }
+  document.querySelector('.timer-wrap').appendChild(wrap);
+  setTimeout(() => wrap.remove(), 2600);
+}
+
+/* ---------- controls ---------- */
+function setButtons(running){
+  startBtn.innerHTML = running ? '<span class="ic">🔥</span> focusing…' : '<span class="ic">▶</span> start';
+  pauseBtn.classList.toggle('btn-pausing', running);
+  document.querySelectorAll('.adj-btn, .preset').forEach(b => {
+    b.disabled = running;
+    b.classList.toggle('locked', running);
+  });
+}
+
+function loop(){
+  remainSec = Math.max(0, (endAt - Date.now())/1000);
+  draw();
+  if (remainSec <= 0){ complete(); return; }
+  raf = requestAnimationFrame(loop);
+}
+
+function startTimer(){
+  if (isRunning()) return;
+  endAt = Date.now() + remainSec*1000;
+  raf = requestAnimationFrame(loop);
+  hypeLine.textContent = HYPE[Math.floor(Math.random()*HYPE.length)];
+  startHype();
+  setButtons(true);
+  draw();
+}
+
+function pauseTimer(){
+  if (!isRunning()) return;
+  cancelAnimationFrame(raf); raf = null;
+  stopHype();
+  hypeLine.textContent = 'paused ⏸ breathe. then hit start again.';
+  setButtons(false);
+  draw();
+}
+
+function resetTimer(){
+  cancelAnimationFrame(raf); raf = null;
+  stopHype();
+  mode = 'study'; remainSec = studyMin * 60;
+  modeLabel.innerHTML = '<span class="bounce">🍅</span> STUDY SESSION';
+  hypeLine.textContent = 'fresh start ↺ you got this 💪';
+  setButtons(false);
+  draw();
+}
+
+function complete(){
+  cancelAnimationFrame(raf); raf = null;
+  stopHype();
+  if (mode === 'study'){
+    sessions++; totalMin += studyMin;
+    localStorage.setItem('ssp_sessions', sessions);
+    localStorage.setItem('ssp_minutes', totalMin);
+    document.getElementById('completedCount').textContent = sessions;
+    document.getElementById('totalMinutes').textContent = totalMin;
+    mode = 'break'; remainSec = breakMin * 60;
+    modeLabel.innerHTML = '<span class="bounce">☕</span> BREAK TIME';
+    hypeLine.textContent = 'session cleared ✅ ' + studyMin + ' min of pure focus. chill for ' + breakMin + '.';
+    blast();
+  } else {
+    mode = 'study'; remainSec = studyMin * 60;
+    modeLabel.innerHTML = '<span class="bounce">🍅</span> STUDY SESSION';
+    hypeLine.textContent = 'break done ☕ ready for round ' + (sessions + 1) + '?';
+  }
+  setButtons(false);
+  draw();
+}
+
+startBtn.addEventListener('click', function(e){ ripple(e); startTimer(); });
+pauseBtn.addEventListener('click', function(e){ ripple(e); pauseTimer(); });
+resetBtn.addEventListener('click', function(e){ ripple(e); resetTimer(); });
+
+/* ---------- time adjusting (paused only) ---------- */
+function adjust(kind, delta){
+  if (isRunning()) return;
+  if (kind === 'study'){
+    studyMin = Math.min(180, Math.max(1, studyMin + delta));
+    localStorage.setItem('ssp_study', studyMin);
+    if (mode === 'study') remainSec = studyMin * 60;
+  } else {
+    breakMin = Math.min(60, Math.max(1, breakMin + delta));
+    localStorage.setItem('ssp_break', breakMin);
+    if (mode === 'break') remainSec = breakMin * 60;
+  }
+  renderVals(); draw();
+}
+
+document.querySelectorAll('.adj-btn').forEach(b =>
+  b.addEventListener('click', () => adjust(b.dataset.kind, parseInt(b.dataset.delta,10))));
+
+document.querySelectorAll('.preset').forEach(ch =>
+  ch.addEventListener('click', () => {
+    if (isRunning()) return;
+    studyMin = parseInt(ch.dataset.min, 10);
+    localStorage.setItem('ssp_study', studyMin);
+    if (mode === 'study') remainSec = studyMin * 60;
+    renderVals(); draw();
+  }));
+
+/* ---------- button ripple ---------- */
+function ripple(e){
+  const btn = e.currentTarget;
+  const r = btn.getBoundingClientRect();
+  const span = document.createElement('span');
+  span.className = 'ripple';
+  span.style.left = (e.clientX - r.left) + 'px';
+  span.style.top = (e.clientY - r.top) + 'px';
+  btn.appendChild(span);
+  setTimeout(() => span.remove(), 650);
+}
+
+renderVals();
+draw();
+</script>
+{% endblock %}

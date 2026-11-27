@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Smart Study Planner{% endblock %}
+{% block content %}
+<div class="row-between" style="margin-bottom:6px">
+  <h1 class="page-title">{{ greeting }}, {{ name.split()[0] }} 👋</h1>
+  {% if todays and todays|selectattr('status','equalto','completed')|list|length == todays|length %}
+    <span class="chip chip-grad">day cleared ✅ W</span>
+  {% endif %}
+</div>
+<p class="page-sub">{{ streak }}-day streak 🔥 · here's your study vibe check.</p>
+
+<div class="grid grid-4">
+  <div class="card stat"><span class="emoji">📚</span><div class="big">{{ total }}</div><p>sessions</p></div>
+  <div class="card stat v2"><span class="emoji">✅</span><div class="big">{{ done }}</div><p>completed</p></div>
+  <div class="card stat v3"><span class="emoji">⏳</span><div class="big">{{ pending }}</div><p>pending</p></div>
+  <div class="card stat"><span class="emoji">🧠</span><div class="big">{{ focus_minutes }}m</div><p>focus time</p></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>📅 today's lineup</h3>
+    {% if todays %}
+      <div class="timeline">
+      {% for s in todays %}
+        <div class="tl-item">
+          <div class="tl-head">
+            <div><span class="tl-time">{{ s.start_time | ampm }}</span> · <span class="tl-subject">{{ s.subject_name }}</span></div>
+            <span class="badge badge-{{ s.status }}">{{ s.status }}</span>
+          </div>
+          <div class="tl-dur">{{ s.duration }} min session</div>
+        </div>
+      {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">nothing scheduled today — kinda free ngl. <a href="{{ url_for('timetable') }}">generate a timetable →</a></p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3>🎯 exam radar</h3>
+    {% if upcoming %}
+      <div>
+      {% for s in upcoming %}
+        {% set days_left = ((s.exam_date|string) ~ '') and '' %}
+        <div class="row-between" style="padding:9px 0; border-bottom:1px solid var(--border)">
+          <span><strong>{{ s.subject_name }}</strong></span>
+          <span class="chip">📅 {{ s.exam_date }}</span>
+        </div>
+      {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">no exam dates set. add them in <a href="{{ url_for('subjects') }}">subjects</a>.</p>
+    {% endif %}
+
+    <h3 style="margin-top:22px">⚡ this week's focus</h3>
+    <div class="week-chart">
+      {% set max_min = week | map(attribute='minutes') | max %}
+      {% for w in week %}
+      <div class="week-col">
+        <span class="week-val">{{ w.minutes }}m</span>
+        <div class="week-bar" style="height: {{ (w.minutes / max_min * 100) if max_min else 4 }}%"></div>
+        <span class="week-label">{{ w.label }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>📚 your subjects</h3>
+  {% if subjects %}
+  <div class="grid grid-3">
+    {% for s in subjects %}
+    <div class="subject-card">
+      <h4>{{ s.subject_name }}</h4>
+      <p class="subject-meta">difficulty {{ s.difficulty }}/5 · exam {{ s.exam_date or 'tbd' }}</p>
+      <div class="progress-bar"><div class="progress-fill" style="width:{{ s.progress }}%"></div></div>
+      <p style="font-size:0.88rem"><strong>{{ s.progress }}%</strong> <span class="muted">syllabus done</span></p>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">zero subjects — we can't plan nothing 💀 <a href="{{ url_for('subjects') }}">add your first subject →</a></p>
+  {% endif %}
+</div>
+{% endblock %}

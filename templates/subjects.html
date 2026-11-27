@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Subjects — Smart Study Planner{% endblock %}
+{% block content %}
+<h1 class="page-title">📚 subjects</h1>
+<p class="page-sub">add what you're studying, how hard it hits, and when the exam strikes.</p>
+
+<div class="card">
+  <h3>➕ add a subject</h3>
+  <form method="POST" class="form-row">
+    <input type="hidden" name="action" value="add">
+    <div><label>name</label><input type="text" name="subject_name" required placeholder="e.g. Data Structures"></div>
+    <div style="max-width:150px"><label>difficulty 1–5</label><input type="number" name="difficulty" min="1" max="5" value="3" required></div>
+    <div style="max-width:170px"><label>done %</label><input type="number" name="progress" min="0" max="100" value="0" required></div>
+    <div style="max-width:190px"><label>exam date</label><input type="date" name="exam_date"></div>
+    <button class="btn btn-grad" type="submit">add it ✨</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>🗂️ your list ({{ subjects|length }})</h3>
+  {% if subjects %}
+  <div class="grid grid-3">
+    {% for s in subjects %}
+    <div class="subject-card">
+      <div class="row-between">
+        <h4>{{ s.subject_name }}</h4>
+        <span class="chip">🔥 {{ s.difficulty }}/5</span>
+      </div>
+      <p class="subject-meta">exam: {{ s.exam_date or 'not set' }}</p>
+      <div class="progress-bar"><div class="progress-fill {{ 'cool' if s.progress >= 66 else ('warm' if s.progress >= 33 else '') }}" style="width:{{ s.progress }}%"></div></div>
+      <p style="font-size:0.88rem"><strong>{{ s.progress }}%</strong> <span class="muted">syllabus done</span></p>
+
+      <details class="edit-box">
+        <summary>✏️ edit / 🗑️ delete</summary>
+        <form method="POST">
+          <input type="hidden" name="action" value="edit">
+          <input type="hidden" name="subject_id" value="{{ s.subject_id }}">
+          <input type="text" name="subject_name" value="{{ s.subject_name }}" required>
+          <div class="row-between">
+            <input type="number" name="difficulty" min="1" max="5" value="{{ s.difficulty }}" required style="max-width:110px">
+            <input type="number" name="progress" min="0" max="100" value="{{ s.progress }}" required style="max-width:110px">
+          </div>
+          <input type="date" name="exam_date" value="{{ s.exam_date or '' }}">
+          <button class="btn btn-grad btn-small" type="submit">save changes</button>
+        </form>
+        <form method="POST" onsubmit="return confirm('delete this subject for real? 😬')">
+          <input type="hidden" name="action" value="delete">
+          <input type="hidden" name="subject_id" value="{{ s.subject_id }}">
+          <button class="btn btn-danger btn-small" type="submit">delete subject</button>
+        </form>
+      </details>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">empty list rn. drop your first subject above ⬆️</p>
+  {% endif %}
+</div>
+{% endblock %}

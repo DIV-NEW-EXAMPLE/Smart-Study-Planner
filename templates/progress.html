@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Progress — Smart Study Planner{% endblock %}
+{% block content %}
+<h1 class="page-title">📈 progress</h1>
+<p class="page-sub">receipts don't lie. here's exactly where you stand.</p>
+
+<div class="grid grid-3">
+  <div class="card center">
+    <div class="ring rosy" style="--p: {{ pct }}"><span>{{ pct }}%</span></div>
+    <p class="muted" style="margin-top:12px; font-weight:700">OVERALL COMPLETION</p>
+  </div>
+  <div class="card center">
+    <div class="ring cool" style="--p: {{ (done / total * 100) | round | int if total else 0 }}"><span>{{ done }}/{{ total }}</span></div>
+    <p class="muted" style="margin-top:12px; font-weight:700">SESSIONS DONE</p>
+  </div>
+  <div class="card center">
+    <div class="ring" style="--p: {{ (subjects|length * 20) }}"><span>{{ subjects|length }}</span></div>
+    <p class="muted" style="margin-top:12px; font-weight:700">SUBJECTS TRACKED</p>
+  </div>
+</div>
+
+<div class="card">
+  <h3>📊 subject-wise completion</h3>
+  {% for s in subjects %}
+  <div class="row-between" style="margin-top:12px">
+    <strong>{{ s.subject_name }}</strong>
+    <span class="muted" style="font-size:0.85rem">{{ s.progress }}%</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill {{ 'cool' if s.progress >= 66 else ('warm' if s.progress >= 33 else '') }}" style="width:{{ s.progress }}%"></div></div>
+  {% endfor %}
+  {% if not subjects %}<p class="muted">no subjects to measure yet.</p>{% endif %}
+</div>
+
+<div class="card">
+  <h3>🧾 study history</h3>
+  {% if sessions %}
+  <table class="table">
+    <tr><th>date</th><th>time</th><th>subject</th><th>duration</th><th>status</th></tr>
+    {% for s in sessions %}
+    <tr><td>{{ s.session_date }}</td><td class="tl-time">{{ s.start_time | ampm }}</td><td>{{ s.subject_name }}</td>
+        <td>{{ s.duration }} min</td>
+        <td><span class="badge badge-{{ s.status }}">{{ s.status }}</span></td></tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">history empty rn — it fills up as you go 🫡</p>
+  {% endif %}
+</div>
+{% endblock %}

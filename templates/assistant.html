@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Assistant — Smart Study Planner{% endblock %}
+{% block content %}
+<h1 class="page-title">🤖 smart assistant</h1>
+<p class="page-sub">data-driven recommendations — no cap, just rules applied to your real numbers.</p>
+
+<div class="card">
+  <h3>💡 your recommendations</h3>
+  {% for r in recs %}
+  <div class="bubble {{ 'warn' if loop.index0 % 3 == 0 else ('rosy' if loop.index0 % 3 == 1 else 'good') }}">
+    <span class="b-icon">{{ ['🚨','🧠','✅'][loop.index0 % 3] }}</span>
+    <div>{{ r }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <h3>🎯 priority leaderboard</h3>
+  <table class="table">
+    <tr><th>#</th><th>subject</th><th>difficulty</th><th>remaining (R)</th><th>urgency (U)</th><th>priority (P)</th></tr>
+    {% for p in priorities %}
+    <tr>
+      <td class="muted">{{ loop.index }}</td>
+      <td><strong>{{ p.name }}</strong></td>
+      <td>{{ p.D }}/5</td>
+      <td>{{ p.R }}</td>
+      <td>{{ p.U }}/5</td>
+      <td><span class="prio-pill">{{ p.P }}</span></td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="muted" style="margin-top:12px; font-size:0.85rem">formula: P = 0.4·D + 0.4·R + 0.2·U — higher P = more study time. R = (100 − progress)/20.</p>
+</div>
+{% endblock %}

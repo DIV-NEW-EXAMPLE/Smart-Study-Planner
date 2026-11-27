@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Calendar — Smart Study Planner{% endblock %}
+{% block content %}
+<h1 class="page-title">📅 calendar</h1>
+<p class="page-sub">every session, every day — the whole receipts folder.</p>
+{% if by_date %}
+  {% for day, sessions in by_date.items() %}
+  <div class="card day-card">
+    <div class="day-head">
+      <span class="day-badge">{{ day }}</span>
+      <span class="muted">{{ sessions|length }} session{{ 's' if sessions|length > 1 }}</span>
+    </div>
+    <table class="table">
+      <tr><th>time</th><th>subject</th><th>duration</th><th>status</th></tr>
+      {% for s in sessions %}
+      <tr><td class="tl-time">{{ s.start_time | ampm }}</td><td>{{ s.subject_name }}</td>
+          <td>{{ s.duration }} min</td>
+          <td><span class="badge badge-{{ s.status }}">{{ s.status }}</span></td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="card"><p class="muted">no sessions yet — generate a timetable and this page fills up 📈</p></div>
+{% endif %}
+{% endblock %}

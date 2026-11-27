@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Study Planner — lock in on your goals</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=5) }}">
+</head>
+<body>
+<div class="blobs">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+
+<nav class="navbar">
+  <a class="brand" href="{{ url_for('home') }}">⚡ Smart Study Planner</a>
+  <div class="nav-links">
+    <a href="{{ url_for('login') }}">Login</a>
+    <a href="{{ url_for('signup') }}" class="active">Sign up free</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <span class="kicker">✦ your personalised AI study assistant</span>
+  <h1>stop studying hard.<br><span class="grad">start studying smart.</span></h1>
+  <p class="lead">Tell us your subjects, how tough they are and when your exams hit.
+     We build the perfect daily timetable, track your progress and keep you locked in.</p>
+  <div class="hero-cta">
+    <a class="btn btn-grad" href="{{ url_for('signup') }}">get started — it's free 🚀</a>
+    <a class="btn" href="{{ url_for('login') }}">I already have an account</a>
+  </div>
+</section>
+
+<div class="feature-grid">
+  <div class="feature">
+    <div class="f-icon">🗓️</div>
+    <h3>Auto Timetable</h3>
+    <p>Priority algorithm builds your daily plan — difficult &amp; exam-near subjects get the time they deserve.</p>
+  </div>
+  <div class="feature">
+    <div class="f-icon">📈</div>
+    <h3>Progress Tracking</h3>
+    <p>Mark sessions done, missed or pending. Watch your stats and streaks grow in real time.</p>
+  </div>
+  <div class="feature">
+    <div class="f-icon">🤖</div>
+    <h3>Smart Assistant</h3>
+    <p>Rule-based recommendations that flag low progress and remind you to revise before exams.</p>
+  </div>
+  <div class="feature">
+    <div class="f-icon">🍅</div>
+    <h3>Pomodoro Focus</h3>
+    <p>Built-in 25/5 focus timer. Lock in, take breaks, repeat. Total focus time tracked.</p>
+  </div>
+  <div class="feature">
+    <div class="f-icon">🔐</div>
+    <h3>Secure by Default</h3>
+    <p>Hashed passwords, parameterised SQL, per-student private data. Your plan stays yours.</p>
+  </div>
+  <div class="feature">
+    <div class="f-icon">📊</div>
+    <h3>Charts &amp; Analytics</h3>
+    <p>Progress rings, weekly focus bars and subject-wise completion — zero clutter, all signal.</p>
+  </div>
+</div>
+
+<div class="formula-strip">
+  <div class="strip">
+    our brain, in one formula: &nbsp;<b>P = 0.4·Difficulty + 0.4·Remaining + 0.2·Urgency</b>
+    <div class="muted" style="font-size:0.9rem; margin-top:8px;">higher priority → more study time. it's really that simple.</div>
+  </div>
+</div>
+
+<footer class="footer">built by <b>Team B10</b> · KCC Institute of Technology and Management, Greater Noida · no cap, just plans ✦</footer>
+</body>
+</html>
